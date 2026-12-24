@@ -36,6 +36,10 @@ FUI 不跟随 CPUI 的版本线。这里的条目是本仓库的变更，不是�
 - Linux 渲染层通过 `SYS_memfd_create` 系统调用创建匿名共享内存文件，不再直接
   引用 glibc 2.27 才导出的 `memfd_create` 包装符号，使面向旧 glibc 的 aarch64
   探针可以链接。
+- Linux X11 呈现改为通过纯 Rust 的 x11rb 连接按请求上限分带发送 `PutImage`，
+  不再经 softbuffer 上传共享内存；同时为 x11rb 0.13.2 的 libxcb 动态加载打补丁，
+  把只有文件描述符请求才用到的 `xcb_send_request_with_fds64` 从必需符号改为可选，
+  使只有旧 libxcb 的麒麟 V4 等系统可以启动窗口。
 
 ### Upstream
 

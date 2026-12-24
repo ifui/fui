@@ -51,9 +51,9 @@ yeslogic-fontconfig-sys.workspace = true
 # Wayland `wl_shm` presentation for opaque and alpha windows.
 wayland-backend.workspace = true
 wayland-client.workspace = true
-# Uploads a frame in bands sized to the server's request limit when it has no MIT-SHM; the
-# extension itself tells whether it does.
-x11rb = { workspace = true, features = ["shm"] }
+# Presents X11 frames over a pure-Rust connection in bands sized to the server's request limit;
+# never loads or links libxcb.
+x11rb.workspace = true
 
 # `GdiFlush` after presenting, and `UpdateLayeredWindow` for windows keeping alpha.
 [target.'cfg(windows)'.dependencies]

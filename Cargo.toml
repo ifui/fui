@@ -54,7 +54,9 @@ fluent-bundle = "0.16"
 fluent-syntax = "0.12"
 fluent-langneg = "0.13"
 unic-langid = "0.9"
-softbuffer = { version = "0.4", default-features = false, features = ["x11", "x11-dlopen", "wayland", "wayland-dlopen"] }
+# X11 is presented over x11rb directly (see crates/fui-render/src/present/x11.rs), so softbuffer
+# is only needed for Wayland fallback here.
+softbuffer = { version = "0.4", default-features = false, features = ["wayland", "wayland-dlopen"] }
 ndk = { version = "0.9", default-features = false }
 zune-jpeg = { version = "0.5", default-features = false, features = ["std", "neon", "x86"] }
 image-webp = "0.2"
@@ -173,3 +175,10 @@ opt-level = "s"
 opt-level = "s"
 [profile.release.package.font-types]
 opt-level = "s"
+
+# x11rb 0.13.2 requires xcb_send_request_with_fds64 from libxcb when it loads the library,
+# although its no-descriptor requests only use xcb_send_request64. Some supported systems have an
+# older libxcb without the fds64 symbol; the vendored copy makes that symbol optional. See
+# vendor/x11rb/PATCHES.md.
+[patch.crates-io]
+x11rb = { path = "vendor/x11rb" }

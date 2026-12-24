@@ -7,7 +7,11 @@
   Rust 1.91.1 上跑过格式、Clippy、工作区全量测试与探针 release 构建，具体结果
   以每次提交的 CI 和产物实测为准。
 - Linux 运行探针还需要图形显示会话与中文字体；CI 的测试 job 安装
-  `fonts-dejavu-core fonts-noto-cjk fonts-noto-color-emoji`。
+  `fonts-dejavu-core fonts-noto-cjk fonts-noto-color-emoji`。X11 下还依赖桌面系统的
+  Xlib、libxcb、Xcursor、XInput2 与 xkbcommon-x11；X11 画面由 FUI 通过纯 Rust
+  x11rb 连接直接绘制，不再经 softbuffer 的共享内存上传。窗口库仍会加载 libxcb，
+  FUI 的 x11rb 补丁只在需要传递文件描述符时才要求较新的
+  `xcb_send_request_with_fds64`，见 `vendor/x11rb/PATCHES.md`。
 - 探针不需要 Node、WebView2、Tauri CLI 或 GPU 上下文。构建探针不需要网络，但
   首次拉取 Cargo 依赖需要 crates.io（CI 用锁定 Cargo.lock）。
 
@@ -72,6 +76,8 @@ glibc 2.28 不是所有架构的 Rust 标准库下限，更旧 glibc 或未列�
 
 - 不引入未经评估的第三方依赖。若确需新增，先确认其版本要求、平台支持、许可证与
   CPU-only 路线是否相容，并保留可验证的变更理由。
+- 第三方 crate 的本地补丁放在 `vendor/`，保留原许可证与补丁说明，只做定位问题所需
+  的最小改动，并在 `Cargo.toml` 用 `[patch.crates-io]` 固定到可审计的来源。
 - 不使用 `unsafe` 绕过平台差异；FUI 的工作区 lints 禁止不安全代码，平台接入通过
   已有安全封装完成。新增 FFI 需单独评审，不发生在业务/UI 回调里。
 - CI 行为失败即红；不要把 macOS 或 aarch64 等未验证目标写成已通过。上游的

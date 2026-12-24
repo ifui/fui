@@ -7,8 +7,9 @@
 //! Windows, whose compositor keeps covered parts, and on Wayland. Windows still presents everything
 //! when it has marked part of the window for repainting, such as after its compositor restarts.
 //! An X server without a compositor drops covered parts and asks for a redraw without saying
-//! where, so X11 hands over the whole window. Without shared memory it does so in bands that a
-//! server limiting request size accepts, see [`Wire`].
+//! where, so every X11 redraw paints the whole frame and sends it through a pure-Rust connection
+//! in bands that a server limiting request size accepts, see [`Wire`], without `softbuffer`'s
+//! libxcb backend or shared memory.
 //!
 //! A window that keeps alpha is presented as it is on X11, whose buffer has an alpha channel
 //! when the window's visual does. On Windows it goes through [`Layered`] instead. On Linux
@@ -36,7 +37,8 @@ use crate::region::{self, Region};
 const RELEASE_IDLE: Duration = Duration::from_secs(2);
 
 pub(crate) struct Presenter {
-    context: softbuffer::Context<Arc<Window>>,
+    /// `None` on X11, which does not use `softbuffer` or touch libxcb.
+    context: Option<softbuffer::Context<Arc<Window>>>,
     window: Arc<Window>,
     /// `0xAARRGGBB` pixels; `None` once released.
     surface: Option<softbuffer::Surface<Arc<Window>, Arc<Window>>>,
@@ -61,9 +63,12 @@ pub(crate) struct Presenter {
     /// Presents Wayland frames through `wl_shm` buffers instead of `softbuffer`.
     #[cfg(target_os = "linux")]
     wayland: Option<WaylandShm>,
-    /// Draws the frame into an X11 window that shares no memory, in bands of rows.
+    /// Draws frames into an X11 window in bands of rows.
     #[cfg(target_os = "linux")]
     wire: Option<Wire>,
+    /// Pixels handed to [`Wire`] on X11; `0xAARRGGBB`.
+    #[cfg(target_os = "linux")]
+    x11_pixels: Vec<u32>,
 }
 
 impl Presenter {
@@ -74,12 +79,28 @@ impl Presenter {
         let raw = window.window_handle().map(|handle| handle.as_raw());
         let wayland = matches!(raw, Ok(RawWindowHandle::Wayland(_)));
         let x11 = matches!(raw, Ok(RawWindowHandle::Xlib(_) | RawWindowHandle::Xcb(_)));
-        let context = softbuffer::Context::new(window.clone()).map_err(|e| e.to_string())?;
-        let surface = if cfg!(target_os = "linux") && wayland {
+        let context = if x11 {
             None
         } else {
-            Some(softbuffer::Surface::new(&context, window.clone()).map_err(|e| e.to_string())?)
+            Some(softbuffer::Context::new(window.clone()).map_err(|e| e.to_string())?)
         };
+        let surface = if cfg!(target_os = "linux") && (wayland || x11) {
+            None
+        } else {
+            let context = context
+                .as_ref()
+                .ok_or_else(|| "no softbuffer context for this window".to_owned())?;
+            Some(softbuffer::Surface::new(context, window.clone()).map_err(|e| e.to_string())?)
+        };
+        #[cfg(target_os = "linux")]
+        let wire =
+            if x11 {
+                Some(Wire::new(window).ok_or_else(|| {
+                    "the X11 display does not support drawing this window".to_owned()
+                })?)
+            } else {
+                None
+            };
         let mut presenter = Self {
             context,
             window: window.clone(),
@@ -97,7 +118,9 @@ impl Presenter {
             #[cfg(target_os = "linux")]
             wayland: None,
             #[cfg(target_os = "linux")]
-            wire: Wire::new(window),
+            wire,
+            #[cfg(target_os = "linux")]
+            x11_pixels: Vec::new(),
         };
         let size = super::surface_size(window);
         presenter.resize(size.width, size.height, window.scale_factor());
@@ -116,8 +139,9 @@ impl Presenter {
             // What the window shows is no longer the frame presented at the old size.
             self.presented = None;
             #[cfg(target_os = "linux")]
-            if let Some(wire) = &mut self.wire {
-                wire.forget();
+            if self.wire.is_some() {
+                let pixels = (self.width as usize).saturating_mul(self.height as usize);
+                self.x11_pixels.resize(pixels, 0);
             }
         }
         self.width = width;
@@ -160,18 +184,35 @@ impl Presenter {
             }
             return presented;
         }
+        #[cfg(target_os = "linux")]
+        if self.wire.is_some() {
+            let (width, height) = (self.width as usize, self.height as usize);
+            let pixels = width.saturating_mul(height);
+            if self.x11_pixels.len() != pixels {
+                self.x11_pixels.resize(pixels, 0);
+            }
+            let _ = paint(
+                Canvas::new(&mut self.x11_pixels[..pixels], width, height, width),
+                None,
+            );
+            let presented = self.wire.as_mut().is_some_and(|wire| {
+                wire.present(&self.x11_pixels[..pixels], self.width, self.height)
+            });
+            if presented {
+                self.presented = Some(Instant::now());
+            }
+            return true;
+        }
         let (width, height) = (self.width as usize, self.height as usize);
         if self.surface.is_none() {
-            let Ok(mut surface) = softbuffer::Surface::new(&self.context, self.window.clone())
-            else {
+            let Some(context) = &self.context else {
+                return true;
+            };
+            let Ok(mut surface) = softbuffer::Surface::new(context, self.window.clone()) else {
                 return true;
             };
             let _ = surface.resize(nonzero(self.width), nonzero(self.height));
             self.surface = Some(surface);
-            #[cfg(target_os = "linux")]
-            if let Some(wire) = &mut self.wire {
-                wire.forget();
-            }
         }
         let Some(Ok(mut buffer)) = self.surface.as_mut().map(|s| s.buffer_mut()) else {
             return true;
@@ -181,32 +222,18 @@ impl Presenter {
             return true;
         }
         let partial = self.partial && !invalidated(&self.window);
-        // Buffer age; 0 means unknown. `softbuffer` does not count the frames [`Wire`] draws,
-        // whose pixels stay in the buffer.
-        #[cfg(target_os = "linux")]
-        let held = self.wire.as_ref().is_some_and(|wire| wire.holds());
-        #[cfg(not(target_os = "linux"))]
-        let held = false;
-        let age = u32::from(buffer.age()).max(u32::from(held));
+        // Buffer age; 0 means unknown.
+        let age = u32::from(buffer.age());
         let painted = paint(
             Canvas::new(&mut buffer[..], width, height, width),
             (age > 0).then_some(age),
         );
-        #[cfg(target_os = "linux")]
-        let banded = self
-            .wire
-            .as_mut()
-            .is_some_and(|wire| wire.present(&buffer[..], self.width, self.height));
-        #[cfg(not(target_os = "linux"))]
-        let banded = false;
-        if !banded {
-            let mut rects = [UNSET; region::MAX];
-            let size = (self.width, self.height);
-            let _ = match damage(painted.filter(|_| partial), size, &mut rects) {
-                Some(rects) => buffer.present_with_damage(rects),
-                None => buffer.present(),
-            };
-        }
+        let mut rects = [UNSET; region::MAX];
+        let size = (self.width, self.height);
+        let _ = match damage(painted.filter(|_| partial), size, &mut rects) {
+            Some(rects) => buffer.present_with_damage(rects),
+            None => buffer.present(),
+        };
         flush_copies();
         self.presented = Some(Instant::now());
         true
@@ -223,10 +250,6 @@ impl Presenter {
         if self.purgeable_at().is_some_and(|at| Instant::now() >= at) {
             self.surface = None;
             self.presented = None;
-            #[cfg(target_os = "linux")]
-            if let Some(wire) = &mut self.wire {
-                wire.forget();
-            }
         }
     }
 

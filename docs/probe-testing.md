@@ -25,6 +25,12 @@ Linux 旧发行版先核对架构与 `ldd --version`，再从可选工作流 `Pr
 2.39，不能发给更旧的系统。若是 glibc 更旧、内核过旧或架构不同，记录
 `ldd --version` 与 `uname -m`，不要把它误报为窗口/渲染失败。
 
+glibc 满足要求后的 X11 启动还取决于桌面已有的 X11 库。若终端报
+`libxcb.so.1: undefined symbol: xcb_send_request_with_fds64`，说明该机 libxcb
+早于窗口库当前加载的全部符号；纯 Rust 呈现不会解决这个加载错误，需要使用包含
+x11rb 可选符号补丁的构建。若报 `failed to load libxkbcommon-x11.so` 等其它缺库
+错误，应记录完整库名并安装对应桌面运行库，而不是归为渲染失败。
+
 Windows 的常规探针由现代 MSVC 工具链构建，导入表含有 Windows 8+ 的输入/同步
 入口和 Windows 10 的 `ProcessPrng` 等符号，当前**不是 Windows 7 兼容构建**。
 Windows 7 若在启动时报告缺少 `GetPointerType`、`WaitOnAddress`、`ProcessPrng`

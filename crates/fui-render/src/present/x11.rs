@@ -1,19 +1,13 @@
 //! Presents a frame to an X11 window over the wire, in bands the server accepts.
 //!
-//! Without MIT-SHM, `softbuffer` sends the whole frame in one `PutImage` request. A server that
-//! allows small requests only, as an X11 connection forwarded over `ssh` does, truncates it: at
-//! 4K that request is 32 MiB. Bands of whole rows stay under the server's limit, so the whole
-//! window draws.
-//!
-//! Only a window whose server cannot share memory takes this path. With shared memory the pixels
-//! travel in the segment and the request is small, so the surface presents as usual.
-
-use std::os::fd::OwnedFd;
+//! The connection is a pure-Rust X11 connection: presentation does not use `libxcb` or its
+//! file-descriptor passing, which older systems such as Kylin V4 lack. Whole rows are sent in
+//! bands that fit the server's request limit; a 4K frame is larger than that limit on servers
+//! which accept only small requests, as an X11 connection forwarded over `ssh` does.
 
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use winit::window::Window;
 use x11rb::connection::{Connection, RequestConnection};
-use x11rb::protocol::shm::{self, ConnectionExt as _};
 use x11rb::protocol::xproto::{
     ConnectionExt as _, CreateGCAux, Gcontext, ImageFormat, ImageOrder, Window as XWindow,
 };
@@ -31,15 +25,13 @@ pub(crate) struct Wire {
     depth: u8,
     /// The most bytes one request may take, image included.
     limit: usize,
-    /// False once drawing failed, which leaves the surface to present.
+    /// False once drawing failed, which stops further presentation attempts.
     enabled: bool,
-    /// Whether the window shows the pixels of the buffer as it was last handed over.
-    shows: bool,
 }
 
 impl Wire {
-    /// `None` for a window that is not X11, whose server shares memory, or that cannot be drawn
-    /// to over the wire.
+    /// `None` for a window that is not X11 or uses a pixel format that cannot be drawn to over
+    /// the wire.
     pub(crate) fn new(window: &Window) -> Option<Self> {
         let id = match window.window_handle().ok()?.as_raw() {
             RawWindowHandle::Xlib(handle) => XWindow::try_from(handle.window).ok()?,
@@ -47,9 +39,6 @@ impl Wire {
             _ => return None,
         };
         let (connection, _) = RustConnection::connect(None).ok()?;
-        if shares_memory(&connection) {
-            return None;
-        }
         let setup = connection.setup();
         // A pixel travels as a `u32` of the host's byte order, which the server has to read.
         let lsb_first = setup.image_byte_order == ImageOrder::LSB_FIRST;
@@ -75,28 +64,19 @@ impl Wire {
             gc,
             depth,
             enabled: true,
-            shows: false,
         })
     }
 
-    /// Whether the window shows the buffer's pixels as this last drew them, which lets the next
-    /// frame paint only what changed.
-    pub(crate) fn holds(&self) -> bool {
-        self.shows
-    }
-
-    /// Forgets the frame it drew, for a buffer whose pixels were replaced.
-    pub(crate) fn forget(&mut self) {
-        self.shows = false;
-    }
-
-    /// Draws `pixels`, a `width` by `height` frame, into the window; false when the surface
-    /// should present instead, either because the frame fits in one request or because drawing
-    /// failed, which stops this path for good.
+    /// Draws `pixels`, a `width` by `height` frame, into the window; false when it cannot do so
+    /// or drawing failed, which stops further attempts.
     pub(crate) fn present(&mut self, pixels: &[u32], width: u32, height: u32) -> bool {
-        self.shows = false;
         // A `PutImage` names the width in a `u16` and the row of a band in an `i16`.
-        if !self.enabled || width == 0 || width > u16::MAX.into() || height > i16::MAX as u32 {
+        if !self.enabled
+            || width == 0
+            || height == 0
+            || width > u16::MAX.into()
+            || height > i16::MAX as u32
+        {
             return false;
         }
         let (width_u16, width) = (width as u16, width as usize);
@@ -107,7 +87,7 @@ impl Wire {
             self.enabled = false;
             return false;
         }
-        if rows >= height {
+        if width.checked_mul(height).is_none_or(|count| pixels.len() < count) {
             return false;
         }
         let data = bytes(pixels);
@@ -132,7 +112,6 @@ impl Wire {
                 return false;
             }
         }
-        self.shows = true;
         true
     }
 }
@@ -155,36 +134,6 @@ fn band_rows(limit: usize, stride: usize) -> usize {
 fn bytes(pixels: &[u32]) -> &[u8] {
     // SAFETY: every byte of a `u32` is a valid `u8`, and the slice borrows `pixels`.
     unsafe { std::slice::from_raw_parts(pixels.as_ptr().cast(), pixels.len() * 4) }
-}
-
-/// Whether the server shares memory, which `softbuffer` needs to hand over a request holding no
-/// pixels.
-///
-/// Some servers advertise `MIT-SHM` and fail to attach a segment, as forwarded X11 does, so one
-/// is attached and detached to tell. Without a way to tell, the surface keeps presenting.
-fn shares_memory(connection: &RustConnection) -> bool {
-    let known = connection.extension_information(shm::X11_EXTENSION_NAME).ok().flatten();
-    if known.is_none() {
-        return false;
-    }
-    let Some(fd) = memfd() else {
-        return true;
-    };
-    let Ok(segment) = connection.generate_id() else {
-        return true;
-    };
-    let Ok(attach) = connection.shm_attach_fd(segment, fd, false) else {
-        return true;
-    };
-    let detach = connection.shm_detach(segment);
-    attach.check().is_ok_and(|()| detach.is_ok_and(|detach| detach.check().is_ok()))
-}
-
-/// A 4 KiB empty file to attach: a segment of no length cannot be mapped.
-fn memfd() -> Option<OwnedFd> {
-    let file = super::memfd::create(c"fui-shm-check", libc::MFD_CLOEXEC)?;
-    file.set_len(4096).ok()?;
-    Some(file.into())
 }
 
 #[cfg(test)]
