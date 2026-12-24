@@ -1,0 +1,54 @@
+name: 真机兼容性回报
+description: 用 fui-probe 在真实桌面环境测试后回报结果
+title: "[probe] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢真机测试。请勿粘贴真实剪贴板内容、密码或个人文件路径截图。
+        不确定的结果请标为“未测”或“不可用”，不要写成“通过”。
+  - type: input
+    id: build
+    attributes:
+      label: 产物与运行编号
+      description: Artifact 名、Actions 运行编号或 commit；本地构建请注明命令。
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: 系统与桌面
+      description: /etc/os-release 的 PRETTY_NAME、CPU 架构、glibc、X11/Wayland、显示缩放。
+    validations:
+      required: true
+  - type: dropdown
+    id: session
+    attributes:
+      label: 显示会话
+      options:
+        - X11
+        - Wayland
+        - 其他或不确定
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: 测试结果
+      description: 按探针功能逐项写“通过/失败/不可用/未测”，附复现步骤。
+      placeholder: |
+        启动与概览：...
+        中文输入法：...
+        剪贴板：...
+        拖放与文件对话框：...
+        虚拟列表与动画：...
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 截图或终端输出
+      description: 可留空；请先遮挡路径、用户名与其他隐私信息。
+    validations:
+      required: false

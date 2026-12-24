@@ -1,0 +1,39 @@
+# Changelog
+
+FUI 不跟随 CPUI 的版本线。这里的条目是本仓库的变更，不是上游发布说明。
+格式参考 Keep a Changelog；版本遵循 semver（在 1.0 前 API 仍可能变化，但每项变化
+仍会记录）。
+
+## [0.1.0] — Phase 0 预发布（未发布）
+
+这是 FUI 的起点：从 CPUI 的固定快照建立独立身份，先验证目标机能否运行。
+
+### Added
+
+- 独立的 FUI 项目文档、路线、构建/测试/探针说明与 `AGENTS.md`。
+- `fui-probe` 真机兼容性探针：系统信息、中文单行/多行输入、剪贴板、文件对话框、
+  拖放、组合控件、主题、10,000 行虚拟列表、进度动画与最近事件日志。
+- 探针的无窗口测试（由 `fui-test` 驱动；覆盖能力以 `crates/fui-probe/src/tests.rs`
+  为准）。
+- FUI 自有 `.github/workflows/ci.yml` 与探针构建产物。
+- 自有 `README.md` / `README.zh-CN.md`、`LICENSE` 保持、`NOTICE` 与
+  `TRADEMARKS.md` 的 FUI/上游归属说明。
+
+### Changed
+
+- 将上游 crate 目录与代码引用改名为 `fui`、`fui-*`；工作区版本改为 `0.1.0`，
+  且所有 crate 设 `publish = false`。
+- 上游 `docs/` 移到 `docs/upstream/`（历史参考，保留原品牌/网址）；FUI 自己的
+  文档放在 `docs/`。
+- 没有带入上游 `tools/`、`scripts/`、旧 `.github` 和构建产物。
+
+### Upstream
+
+- 基于 CPUI `19c602dc654202816065bfb40c6338cb064e9786`（2026-12-21，dev）的
+  工作树快照；上游发布查询时为 v0.4.3。详见 `docs/upstream.md`。
+- 保留 Apache-2.0、CPUI/Winc 原归属与商标说明；FUI 不是 CPUI 官方项目。
+
+### Verification
+
+- 当前版本的验证状态以对应 commit 的 CI、本地命令记录和真机反馈为准；本文档
+  不把未运行的构建或未做过的真机测试写成通过。

@@ -1,0 +1,31 @@
+FUI
+Copyright 2026 FUI contributors
+
+FUI is a modified fork of CPUI. The original project lives at
+https://github.com/DEEIX-AI/cpui and this fork is based on commit
+19c602dc654202816065bfb40c6338cb064e9786 (2026-12-21).
+
+Changes made by this fork include renaming crates and documentation, removing
+upstream tooling and site assets from the working tree, and adding an
+independent project identity, CI, and a real-machine compatibility probe. The
+original notices, license, and attribution are kept. No endorsement by the CPUI
+maintainers is implied.
+
+FUI is licensed under the Apache License, Version 2.0. See LICENSE for the full
+license text. The names and logos of CPUI and its maintainers remain subject to
+their own terms; see the upstream sections below and TRADEMARKS.md.
+
+------------------------------------------------------------------------------
+
+CPUI
+Copyright 2026 Chenyme (https://github.com/chenyme) and DEEIX AI (https://deeix.com)
+
+This product is licensed under the Apache License, Version 2.0.
+See the LICENSE file for the full license text.
+
+The rendering layer (crates/fui-render, derived from crates/cpui-render in
+upstream) is derived from Winc (https://github.com/DEEIX-AI/Winc), Copyright
+2026 Chenyme and DEEIX AI, licensed under the Apache License, Version 2.0.
+
+The license does not grant permission to use the CPUI name or logo; see
+https://github.com/DEEIX-AI/cpui/blob/main/TRADEMARKS.md and TRADEMARKS.md.

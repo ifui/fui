@@ -1,0 +1,142 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+
+jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all --check
+
+  test:
+    name: test (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-latest
+          - name: Windows
+            os: windows-latest
+          - name: macOS
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Install fonts and a session bus for Linux tests
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core fonts-noto-cjk fonts-noto-color-emoji dbus python3-dbus python3-gi
+      - run: cargo clippy --workspace --all-targets --all-features
+      - run: cargo test --workspace --all-features
+
+  msrv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.89
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check --workspace --all-features
+
+  probe:
+    name: probe (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+            artifact: fui-probe-windows-x64
+            archive: fui-probe-windows-x64.zip
+          - name: linux-x64
+            os: ubuntu-22.04
+            artifact: fui-probe-linux-x64
+            archive: fui-probe-linux-x64.tar.gz
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p fui-probe --locked
+      - name: Package for Linux
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p dist
+          cp target/release/fui-probe dist/fui-probe
+          tar -czf "${{ matrix.archive }}" -C dist fui-probe
+      - name: Package for Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path target/release/fui-probe.exe -DestinationPath "${{ matrix.archive }}" -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.archive }}
+          if-no-files-found: error
+          retention-days: 30
+
+  # Best effort: GitHub-hosted arm64 runners are not enabled for every
+  # repository. A missing runner is not a passing build, so this job is not
+  # part of the required `ci` gate below.
+  probe-arm64:
+    name: probe (linux-arm64, experimental)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p fui-probe --locked
+      - name: Package for Linux
+        run: |
+          mkdir -p dist
+          cp target/release/fui-probe dist/fui-probe
+          tar -czf fui-probe-linux-arm64.tar.gz -C dist fui-probe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fui-probe-linux-arm64
+          path: fui-probe-linux-arm64.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+
+  ci:
+    name: CI
+    if: always()
+    needs: [fmt, test, msrv, probe]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            [ "$result" = success ] || { echo "::error::A job finished with: $result"; exit 1; }
+          done

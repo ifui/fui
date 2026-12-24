@@ -1,0 +1,27 @@
+[package]
+name = "fui-probe"
+description = "FUI real-machine compatibility probe: a small diagnostic app, no telemetry."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+readme = "../../README.zh-CN.md"
+keywords = ["gui", "fui", "probe", "compatibility"]
+categories = ["gui", "development-tools::testing"]
+
+[[bin]]
+name = "fui-probe"
+path = "src/main.rs"
+
+[dependencies]
+fui.workspace = true
+
+[dev-dependencies]
+fui-test = { path = "../fui-test" }
+
+[lints]
+workspace = true
