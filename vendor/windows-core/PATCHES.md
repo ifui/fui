@@ -8,6 +8,11 @@ Upstream: `windows-core` 0.62.2, MIT OR Apache-2.0 (licenses kept beside this fi
 still exported there on later Windows; `combase.dll` is not part of a stock
 Windows 7 installation. Other COM/WinRT bindings are left unchanged.
 
+`src/imp/weak_ref_count.rs`: keep the existing `fetch_update` calls and allow the
+deprecation warning on the three affected methods. Newer Rust releases renamed
+this method to `try_update`, which is not available on the workspace's Rust 1.89
+minimum toolchain; without the local allowance, `-D warnings` builds fail.
+
 FUI also gates an experimental `fui` `win7-compat` feature. On the nightly
 `x86_64-win7-windows-msvc` target, `platform/windows/win7_compat.rs` supplies
 `CoTaskMemFree` and `CoCreateFreeThreadedMarshaler` by resolving them from

@@ -44,6 +44,9 @@ FUI 不跟随 CPUI 的版本线。这里的条目是本仓库的变更，不是�
   不再经 softbuffer 上传共享内存；同时为 x11rb 0.13.2 的 libxcb 动态加载打补丁，
   把只有文件描述符请求才用到的 `xcb_send_request_with_fds64` 从必需符号改为可选，
   使只有旧 libxcb 的麒麟 V4 等系统可以启动窗口。
+- 随仓库补丁的 `windows-core` 0.62.2 对新版 Rust 已弃用的
+  `Atomic::fetch_update` 保留局部兼容豁免，避免在 `-D warnings` 构建中失败，同时
+  不提高工作区 Rust 1.89 的最低工具链要求。
 
 ### Upstream
 

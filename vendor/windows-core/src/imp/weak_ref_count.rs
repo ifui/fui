@@ -14,6 +14,9 @@ impl WeakRefCount {
         Self(AtomicIsize::new(1))
     }
 
+    // Keep using `fetch_update` for compatibility with the workspace's Rust 1.89
+    // baseline; newer compilers deprecate it in favour of `try_update`.
+    #[allow(deprecated)]
     pub fn add_ref(&self) -> u32 {
         self.0
             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |count_or_pointer| {
@@ -28,6 +31,7 @@ impl WeakRefCount {
         self.0.load(Ordering::Acquire) == 1
     }
 
+    #[allow(deprecated)]
     pub fn release(&self) -> u32 {
         self.0
             .fetch_update(Ordering::Release, Ordering::Relaxed, |count_or_pointer| {
@@ -295,6 +299,7 @@ impl TearOff {
         }
     }
 
+    #[allow(deprecated)]
     unsafe extern "system" fn WeakUpgrade(
         ptr: *mut c_void,
         iid: *const GUID,
