@@ -17,17 +17,25 @@ FUI 不跟随 CPUI 的版本线。这里的条目是本仓库的变更，不是�
   为准）。
 - FUI 自有 `.github/workflows/ci.yml` 与探针构建产物。
 - 可选的 `.github/workflows/probe-legacy.yml`：Rust 1.89 + Zig 0.13 构建的
-  Linux x64 glibc 2.28 探针产物，上传前用 `readelf` 校验 glibc 符号上限。
+  Linux x64 glibc 2.28 与 Linux arm64 glibc 2.23 探针产物，上传前用 `readelf`
+  校验 glibc 符号上限。
 - 自有 `README.md` / `README.zh-CN.md`、`LICENSE` 保持、`NOTICE` 与
   `TRADEMARKS.md` 的 FUI/上游归属说明。
 
 ### Changed
 
+- 文档澄清常规 Windows 探针面向现代 Windows，不是 Windows 7 兼容构建。
 - 将上游 crate 目录与代码引用改名为 `fui`、`fui-*`；工作区版本改为 `0.1.0`，
   且所有 crate 设 `publish = false`。
 - 上游 `docs/` 移到 `docs/upstream/`（历史参考，保留原品牌/网址）；FUI 自己的
   文档放在 `docs/`。
 - 没有带入上游 `tools/`、`scripts/`、旧 `.github` 和构建产物。
+
+### Fixed
+
+- Linux 渲染层通过 `SYS_memfd_create` 系统调用创建匿名共享内存文件，不再直接
+  引用 glibc 2.27 才导出的 `memfd_create` 包装符号，使面向旧 glibc 的 aarch64
+  探针可以链接。
 
 ### Upstream
 

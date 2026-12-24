@@ -42,18 +42,21 @@ Windows 上可执行文件是 `target/release/fui-probe.exe`，Linux 上是
   覆盖 Windows x64、Linux x64；aarch64 等目标只有在对应 job 真成功后才算产物。
   常规 `linux-x64` 在 Ubuntu 22.04 构建，要求 glibc 2.35；`linux-arm64` 在
   Ubuntu 24.04 构建，要求 glibc 2.39。
-- 旧发行版优先用可选工作流 `.github/workflows/probe-legacy.yml` 的
-  `fui-probe-linux-x64-glibc228` Artifact：它在 Rust 1.89 上用 Zig 0.13 显式
-  链接 glibc 2.28，并在上传前用 `readelf` 检查所需符号版本不高于 2.28。该 job
-  不属于必需的 `ci` gate，只有它自己在该 commit 上成功才有这个 Artifact；手动
-  `workflow_dispatch` 或改动探针/依赖版本时触发。
+- 旧发行版优先用可选工作流 `.github/workflows/probe-legacy.yml` 的 legacy
+  Artifact：它在 Rust 1.89 上用 Zig 0.13 显式链接较旧的 glibc，并在上传前用
+  `readelf` 检查所需符号版本不高于目标。矩阵产出
+  `fui-probe-linux-x64-glibc228`（Linux x64，目标 glibc 2.28）与
+  `fui-probe-linux-arm64-glibc223`（Linux arm64，目标 glibc 2.23）。这些 job
+  不属于必需的 `ci` gate，只有对应矩阵项在该 commit 上成功才有对应 Artifact；
+  手动 `workflow_dispatch` 或改动工作区 crate、依赖、该工作流时触发。
 - `workflow_dispatch` 手动触发与推送到 `main` 都可运行。进入某次运行的结果页查看
   job 状态与 Artifacts。**不要从不成功的运行下载“看起来像”的探针。**
 
 产物是可运行的应用二进制压缩包/文件；它会随 artifact 保留期限过期，长期追踪请
-以运行编号与本仓库 commit 为准。glibc 2.28 已是所用 Rust 1.89 标准库的下限；
-更旧系统、或需要其他架构时，需要另建匹配的 toolchain/交叉构建并实测，不能仅凭
-在较新 Ubuntu 上编译成功推断旧发行版可用。
+以运行编号与本仓库 commit 为准。常规 `linux-arm64` 在 glibc 2.39 的 Ubuntu 24.04
+上构建，不能发给 glibc 更旧的发行版；较旧系统应选上面对应架构的 legacy 包。
+glibc 2.28 不是所有架构的 Rust 标准库下限，更旧 glibc 或未列出的架构需要另加
+匹配的交叉构建并实测，不能仅凭在较新 Ubuntu 上编译成功推断旧发行版可用。
 
 ## 版本规则
 

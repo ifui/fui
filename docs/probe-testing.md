@@ -13,11 +13,24 @@
 
 真机测试前请记下 Artifact 文件名与对应的 commit。不要拿旧产物代替当前 commit。
 
-Linux x64 旧发行版优先选 `fui-probe-linux-x64-glibc228`（要求 glibc 2.28；见
-[`building.md`](building.md)）。只有这次运行中的可选 legacy job 成功并用
-`readelf` 核对通过时才下载它；常规 `fui-probe-linux-x64` 要求 glibc 2.35，
-`fui-probe-linux-arm64` 要求 glibc 2.39。若是 glibc 更旧或架构不同，记录
+Linux 旧发行版先核对架构与 `ldd --version`，再从可选工作流 `Probe legacy glibc`
+选择匹配的 Artifact（见 [`building.md`](building.md)）：
+
+- x86_64：`fui-probe-linux-x64-glibc228`，目标 glibc 2.28（系统 glibc 不低于 2.28）；
+- aarch64：`fui-probe-linux-arm64-glibc223`，目标 glibc 2.23（系统 glibc 不低于
+  2.23；glibc 2.31 的较新系统也可使用该旧基线包）。
+
+只有这次运行中的对应 legacy job 成功并用 `readelf` 核对通过时才下载它。常规
+`fui-probe-linux-x64` 要求 glibc 2.35，常规 `fui-probe-linux-arm64` 要求 glibc
+2.39，不能发给更旧的系统。若是 glibc 更旧、内核过旧或架构不同，记录
 `ldd --version` 与 `uname -m`，不要把它误报为窗口/渲染失败。
+
+Windows 的常规探针由现代 MSVC 工具链构建，导入表含有 Windows 8+ 的输入/同步
+入口和 Windows 10 的 `ProcessPrng` 等符号，当前**不是 Windows 7 兼容构建**。
+Windows 7 若在启动时报告缺少 `GetPointerType`、`WaitOnAddress`、`ProcessPrng`
+或 `combase.dll` 等入口，属于加载阶段失败，不是窗口、绘制或输入法问题；需要
+单独的 Windows 7 兼容工具链与依赖适配并真机验证，不能用 Windows 10/11 的结果
+代替。
 
 ## 启动前需要什么
 
