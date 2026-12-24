@@ -25,6 +25,13 @@ Linux 旧发行版先核对架构与 `ldd --version`，再从可选工作流 `Pr
 2.39，不能发给更旧的系统。若是 glibc 更旧、内核过旧或架构不同，记录
 `ldd --version` 与 `uname -m`，不要把它误报为窗口/渲染失败。
 
+### 已收到的真机反馈
+
+- 2026-12-24：Kylin 4.0.2 aarch64（glibc 2.23）运行提交 `5e51c43` 的
+  `fui-probe-linux-arm64-glibc223` 包，维护者反馈“运行得不错”。此前同一旧基线
+  构建线在 Kylin V10 aarch64（glibc 2.31）也反馈正常。这是人工反馈，未附完整
+  测试清单的逐项结果，不能当作其它发行版或全部 UI 能力的自动认证。
+
 glibc 满足要求后的 X11 启动还取决于桌面已有的 X11 库。若终端报
 `libxcb.so.1: undefined symbol: xcb_send_request_with_fds64`，说明该机 libxcb
 早于窗口库当前加载的全部符号；纯 Rust 呈现不会解决这个加载错误，需要使用包含
