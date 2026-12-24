@@ -47,6 +47,10 @@ webp = ["dep:image-webp"]
 word-break = []
 # Translations of the application's text in Fluent files (`fui::i18n`, `t!`).
 i18n = ["dep:fluent-bundle", "dep:fluent-syntax", "dep:fluent-langneg", "dep:unic-langid"]
+# Experimental Windows 7 imports for MSVC x64 builds. Requires the nightly
+# `x86_64-win7-windows-msvc` target with `-Z build-std=std,panic_abort` and
+# `-C target-feature=+crt-static`.
+win7-compat = []
 
 [package.metadata.docs.rs]
 all-features = true

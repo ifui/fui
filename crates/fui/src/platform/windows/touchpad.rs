@@ -7,6 +7,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use windows::Win32::Foundation::{HWND as ComWindow, RECT};
@@ -27,7 +28,7 @@ use windows::Win32::System::Com::{
 use windows::core::{Ref, implement};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{RDW_INTERNALPAINT, RedrawWindow};
-use windows_sys::Win32::UI::Input::Pointer::GetPointerType;
+use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
 use windows_sys::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use windows_sys::Win32::UI::WindowsAndMessaging::{DM_POINTERHITTEST, PT_TOUCHPAD, WM_NCDESTROY};
 use winit::window::Window;
@@ -43,6 +44,41 @@ const SIDE: i32 = 1000;
 const STEADY: f32 = 0.002;
 /// A touch that has started no movement after this long comes to nothing.
 const PATIENCE: Duration = Duration::from_secs(1);
+
+type GetPointerTypeFn = unsafe extern "system" fn(u32, *mut i32) -> i32;
+
+/// `GetPointerType` arrived in Windows 8; Windows 7 must still load and can skip touchpad follow.
+fn get_pointer_type() -> Option<GetPointerTypeFn> {
+    static FUNCTION: OnceLock<Option<GetPointerTypeFn>> = OnceLock::new();
+    *FUNCTION.get_or_init(|| {
+        const USER32: [u16; 11] = [
+            b'u' as u16,
+            b's' as u16,
+            b'e' as u16,
+            b'r' as u16,
+            b'3' as u16,
+            b'2' as u16,
+            b'.' as u16,
+            b'd' as u16,
+            b'l' as u16,
+            b'l' as u16,
+            0,
+        ];
+        // SAFETY: the module name is terminated; user32 is loaded for this windowing process,
+        // and a present symbol has the Win32 `GetPointerType` signature.
+        unsafe {
+            let module = GetModuleHandleW(USER32.as_ptr());
+            if module.is_null() {
+                return None;
+            }
+            let address = GetProcAddress(module, c"GetPointerType".as_ptr().cast())?;
+            Some(std::mem::transmute::<
+                unsafe extern "system" fn() -> isize,
+                GetPointerTypeFn,
+            >(address))
+        }
+    })
+}
 
 #[derive(Clone, Copy, Default, PartialEq)]
 enum Gesture {
@@ -333,8 +369,10 @@ unsafe extern "system" fn subclass(
             let hook = unsafe { &*(data as *const Hook) };
             let pointer = (wparam & 0xffff) as u32;
             let mut kind = 0;
-            // SAFETY: the pointer this message is for.
-            let known = unsafe { GetPointerType(pointer, &mut kind) } != 0;
+            // SAFETY: the pointer this message is for; absent on Windows 7, where it is skipped.
+            let known = get_pointer_type().is_some_and(
+                |get_pointer_type| unsafe { get_pointer_type(pointer, &mut kind) } != 0,
+            );
             if known && kind == PT_TOUCHPAD {
                 // SAFETY: the viewport of this window, and the pointer this message is for.
                 if unsafe { hook.viewport.SetContact(pointer) }.is_ok() {

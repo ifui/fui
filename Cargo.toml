@@ -181,4 +181,5 @@ opt-level = "s"
 # older libxcb without the fds64 symbol; the vendored copy makes that symbol optional. See
 # vendor/x11rb/PATCHES.md.
 [patch.crates-io]
+windows-core = { path = "vendor/windows-core" }
 x11rb = { path = "vendor/x11rb" }

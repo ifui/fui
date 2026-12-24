@@ -21,6 +21,9 @@ FUI 不跟随 CPUI 的版本线。这里的条目是本仓库的变更，不是�
   校验 glibc 符号上限。
 - 自有 `README.md` / `README.zh-CN.md`、`LICENSE` 保持、`NOTICE` 与
   `TRADEMARKS.md` 的 FUI/上游归属说明。
+- 实验性 `fui` 的 `win7-compat` 特性：动态解析 Windows 8+ 的 `GetPointerType`，
+  并在 nightly Windows 7 MSVC x64 探针中绕开 `combase.dll` 导入；导入表已在
+  Windows 11 上检查，Windows 7 真机行为尚待验证。
 
 ### Changed
 

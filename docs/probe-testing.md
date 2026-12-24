@@ -45,6 +45,22 @@ Windows 7 若在启动时报告缺少 `GetPointerType`、`WaitOnAddress`、`Proc
 单独的 Windows 7 兼容工具链与依赖适配并真机验证，不能用 Windows 10/11 的结果
 代替。
 
+#### 实验性 Windows 7 构建
+
+仓库的 `fui` crate 提供 `win7-compat` 特性（不在默认构建中），面向 MSVC x64：
+用 Rust nightly 的 `x86_64-win7-windows-msvc` 目标，`-Z build-std=std,panic_abort`、
+`-C target-feature=+crt-static` 构建 `fui-probe`。该特性把 `GetPointerType` 改为
+运行时解析（系统没有时跳过触摸板 follow），并为 `windows`/`windows-core` 静态
+引用的 `CoTaskMemFree` 与 `CoCreateFreeThreadedMarshaler` 提供从 `ole32.dll`
+解析的替代定义；`vendor/windows-core` 的补丁将它的绑定从 `combase.dll` 改为
+`ole32.dll`。
+
+最近一次本地实验构建（2026-12-24，nightly 2026-12-22）用 `dumpbin /imports`
+确认导入表中没有 `combase.dll`、`GetPointerType`、`WaitOnAddress` 或
+`ProcessPrng`，并在 Windows 11 上打开探针窗口后正常关闭。**尚未在真实
+Windows 7 上运行**，该构建也不是 CI 常规发布的产物；需要 Windows 7 真机反馈
+后才能评估输入法、剪贴板、拖放和文件对话框等功能是否可用。
+
 ## 启动前需要什么
 
 - 一个有图形桌面的会话。FUI 仍在 CPU 上绘制，但窗口必须由 X11 或 Wayland 等显示
