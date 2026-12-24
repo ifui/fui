@@ -31,6 +31,9 @@ Linux 旧发行版先核对架构与 `ldd --version`，再从可选工作流 `Pr
   `fui-probe-linux-arm64-glibc223` 包，维护者反馈“运行得不错”。此前同一旧基线
   构建线在 Kylin V10 aarch64（glibc 2.31）也反馈正常。这是人工反馈，未附完整
   测试清单的逐项结果，不能当作其它发行版或全部 UI 能力的自动认证。
+- 2026-12-24：Windows 7 x64 维护者运行实验包 `fui-probe-win7-x64-spike.zip`
+  （源码提交 `9b3935d`）后反馈“Win7 也可以了”。这确认了已跨过原先的入口导入
+  阻塞并可用；同样没有逐项清单结果，不能推断所有输入法或系统集成能力通过。
 
 glibc 满足要求后的 X11 启动还取决于桌面已有的 X11 库。若终端报
 `libxcb.so.1: undefined symbol: xcb_send_request_with_fds64`，说明该机 libxcb
@@ -42,8 +45,8 @@ Windows 的常规探针由现代 MSVC 工具链构建，导入表含有 Windows 
 入口和 Windows 10 的 `ProcessPrng` 等符号，当前**不是 Windows 7 兼容构建**。
 Windows 7 若在启动时报告缺少 `GetPointerType`、`WaitOnAddress`、`ProcessPrng`
 或 `combase.dll` 等入口，属于加载阶段失败，不是窗口、绘制或输入法问题；需要
-单独的 Windows 7 兼容工具链与依赖适配并真机验证，不能用 Windows 10/11 的结果
-代替。
+单独的 Windows 7 兼容工具链与依赖适配。下面的实验性兼容构建已有启动/可用
+反馈，但常规包仍不支持 Windows 7，不能用 Windows 10/11 的结果代替目标机验证。
 
 #### 实验性 Windows 7 构建
 
@@ -57,9 +60,11 @@ Windows 7 若在启动时报告缺少 `GetPointerType`、`WaitOnAddress`、`Proc
 
 最近一次本地实验构建（2026-12-24，nightly 2026-12-22）用 `dumpbin /imports`
 确认导入表中没有 `combase.dll`、`GetPointerType`、`WaitOnAddress` 或
-`ProcessPrng`，并在 Windows 11 上打开探针窗口后正常关闭。**尚未在真实
-Windows 7 上运行**，该构建也不是 CI 常规发布的产物；需要 Windows 7 真机反馈
-后才能评估输入法、剪贴板、拖放和文件对话框等功能是否可用。
+`ProcessPrng`，并在 Windows 11 上打开探针窗口后正常关闭。随后用户将
+`fui-probe-win7-x64-spike.zip`（源码提交 `9b3935d`）拷到 Windows 7 x64 真机
+运行，反馈“Win7 也可以了”。该构建仍不是 CI 常规发布的产物；目前只确认可以
+跨过加载失败并运行探针，输入法、剪贴板、拖放和文件对话框等功能尚未取得逐项
+真机结果。近期成果汇总见 [`progress.md`](progress.md)。
 
 ## 启动前需要什么
 

@@ -16,5 +16,8 @@ the original `windows-core` binding. The patched bindings here make that
 override possible without also importing a second copy from `combase.dll`.
 
 Status: the experimental probe imports no `combase.dll` and no Windows 8+
-`GetPointerType`, and opens its window on Windows 11. It has not been run on a
-Windows 7 machine, so this is not a claim that Windows 7 is validated.
+`GetPointerType`, and opens its window on Windows 11. On 2026-12-24 the
+maintainer reported that the spike package built from source commit `9b3935d`
+runs on a Windows 7 x64 machine. The feedback confirms that the import barrier
+was crossed, not that every input-method, clipboard, drag-and-drop or dialog
+path has been checked; see `docs/progress.md` in the FUI repository.

@@ -11,6 +11,7 @@ FUI 是一个用 Rust 写、在 CPU 上自绘的桌面 UI 栈。本目录的项�
 | [`probe-testing.md`](probe-testing.md) | 真机探针能测什么、怎么测、怎么回报、隐私边界 |
 | [`building.md`](building.md) | 本地构建、CI 产物、发布与版本规则 |
 | [`roadmap.md`](roadmap.md) | Phase 0 到迁移 fuly-burn 的门槛与顺序 |
+| [`progress.md`](progress.md) | 近期旧麒麟与 Windows 7 真机进展、验证证据与未覆盖项 |
 | [`upstream.md`](upstream.md) | CPUI 来源、固定 commit、改名清单与后续同步方式 |
 | [`testing.md`](testing.md) | 无窗口测试工具 `fui-test` 的约定与常用命令 |
 
@@ -27,6 +28,10 @@ FUI 是一个用 Rust 写、在 CPU 上自绘的桌面 UI 栈。本目录的项�
   字体绘制、虚拟列表、主题与进度动画；它不访问网络、不采集遥测。
 - 改动最先影响真实用户的两个门槛：能否在没有 GPU / WebView2 的机器上稳定启动，
   以及中文日常输入是否可用。二者通过前不开始 fuly-burn 迁移。
+- 2026-12-24 真机反馈：旧基线包使 Kylin V10 aarch64（glibc 2.31）与 Kylin
+  4.0.2 aarch64（glibc 2.23）可用，实验性 `win7-compat` 包在 Windows 7 上也已
+  反馈可用；详见[进展记录](progress.md)。这些是启动/可用反馈，不等于完整清单
+  逐项认证。
 
 ## 许可与归属
 

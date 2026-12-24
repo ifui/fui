@@ -22,8 +22,9 @@ FUI 不跟随 CPUI 的版本线。这里的条目是本仓库的变更，不是�
 - 自有 `README.md` / `README.zh-CN.md`、`LICENSE` 保持、`NOTICE` 与
   `TRADEMARKS.md` 的 FUI/上游归属说明。
 - 实验性 `fui` 的 `win7-compat` 特性：动态解析 Windows 8+ 的 `GetPointerType`，
-  并在 nightly Windows 7 MSVC x64 探针中绕开 `combase.dll` 导入；导入表已在
-  Windows 11 上检查，Windows 7 真机行为尚待验证。
+  并在 nightly Windows 7 MSVC x64 探针中绕开 `combase.dll` 导入；导入表已
+  检查，Windows 7 真机启动/可用反馈见 Verification。该构建不默认启用，也不是
+  CI 常规发布产物。
 
 ### Changed
 
@@ -58,3 +59,8 @@ FUI 不跟随 CPUI 的版本线。这里的条目是本仓库的变更，不是�
   的 `fui-probe-linux-arm64-glibc223` 包正常；Kylin V10 aarch64（glibc 2.31）
   此前反馈正常。反馈来自维护者试跑，未附完整测试清单的逐项记录，不扩大为对
   其它旧发行版的认证。
+- 2026-12-24 Windows 7 真机反馈：维护者在 Windows 7 x64 上运行实验包
+  `fui-probe-win7-x64-spike.zip`（源码提交 `9b3935d`）后反馈“Win7 也可以了”。
+  此前的导入表审计确认无 `combase.dll`/`GetPointerType`，Windows 11 快速验证
+  可打开并正常关闭探针。Win7 反馈未附完整测试清单，不推断输入法、剪贴板、拖放
+  或文件对话框已逐项通过；详见 `docs/progress.md`。
