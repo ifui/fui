@@ -56,7 +56,8 @@ Windows 7 若在启动时报告缺少 `GetPointerType`、`WaitOnAddress`、`Proc
 运行时解析（系统没有时跳过触摸板 follow），并为 `windows`/`windows-core` 静态
 引用的 `CoTaskMemFree` 与 `CoCreateFreeThreadedMarshaler` 提供从 `ole32.dll`
 解析的替代定义；`vendor/windows-core` 的补丁将它的绑定从 `combase.dll` 改为
-`ole32.dll`。
+`ole32.dll`。替代定义与 `windows-core` 的改绑只对 `target_vendor = "win7"` 的
+自定义目标生效，普通 Windows 目标即使启用全部特性也不会与之冲突。
 
 最近一次本地实验构建（2026-12-24，nightly 2026-12-22）用 `dumpbin /imports`
 确认导入表中没有 `combase.dll`、`GetPointerType`、`WaitOnAddress` 或

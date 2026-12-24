@@ -19,7 +19,7 @@ mod ime;
 mod rescale;
 mod screens;
 mod touchpad;
-#[cfg(all(target_env = "msvc", feature = "win7-compat"))]
+#[cfg(all(target_vendor = "win7", target_env = "msvc", feature = "win7-compat"))]
 mod win7_compat;
 
 pub(crate) use caption::set_maximize_button;
@@ -62,7 +62,7 @@ fn hwnd(window: &winit::window::Window) -> Option<HWND> {
 
 /// Sets the process's `AppUserModelID`, by which the taskbar groups its windows.
 pub(crate) fn set_app_id(id: &str) {
-    #[cfg(all(target_env = "msvc", feature = "win7-compat"))]
+    #[cfg(all(target_vendor = "win7", target_env = "msvc", feature = "win7-compat"))]
     win7_compat::install();
     let id: Vec<u16> = id.encode_utf16().chain([0]).collect();
     // SAFETY: `id` is NUL-terminated and outlives the call, which copies it.
