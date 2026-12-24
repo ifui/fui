@@ -16,6 +16,8 @@ FUI 不跟随 CPUI 的版本线。这里的条目是本仓库的变更，不是�
 - 探针的无窗口测试（由 `fui-test` 驱动；覆盖能力以 `crates/fui-probe/src/tests.rs`
   为准）。
 - FUI 自有 `.github/workflows/ci.yml` 与探针构建产物。
+- 可选的 `.github/workflows/probe-legacy.yml`：Rust 1.89 + Zig 0.13 构建的
+  Linux x64 glibc 2.28 探针产物，上传前用 `readelf` 校验 glibc 符号上限。
 - 自有 `README.md` / `README.zh-CN.md`、`LICENSE` 保持、`NOTICE` 与
   `TRADEMARKS.md` 的 FUI/上游归属说明。
 

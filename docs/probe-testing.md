@@ -13,6 +13,12 @@
 
 真机测试前请记下 Artifact 文件名与对应的 commit。不要拿旧产物代替当前 commit。
 
+Linux x64 旧发行版优先选 `fui-probe-linux-x64-glibc228`（要求 glibc 2.28；见
+[`building.md`](building.md)）。只有这次运行中的可选 legacy job 成功并用
+`readelf` 核对通过时才下载它；常规 `fui-probe-linux-x64` 要求 glibc 2.35，
+`fui-probe-linux-arm64` 要求 glibc 2.39。若是 glibc 更旧或架构不同，记录
+`ldd --version` 与 `uname -m`，不要把它误报为窗口/渲染失败。
+
 ## 启动前需要什么
 
 - 一个有图形桌面的会话。FUI 仍在 CPU 上绘制，但窗口必须由 X11 或 Wayland 等显示
