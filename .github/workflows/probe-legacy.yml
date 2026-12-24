@@ -12,7 +12,7 @@ on:
       - .github/workflows/probe-legacy.yml
       - Cargo.lock
       - Cargo.toml
-      - crates/fui-probe/**
+      - crates/**
 
 permissions:
   contents: read

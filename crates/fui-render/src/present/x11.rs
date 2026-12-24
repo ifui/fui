@@ -8,7 +8,7 @@
 //! Only a window whose server cannot share memory takes this path. With shared memory the pixels
 //! travel in the segment and the request is small, so the surface presents as usual.
 
-use std::os::fd::{FromRawFd, OwnedFd};
+use std::os::fd::OwnedFd;
 
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use winit::window::Window;
@@ -182,15 +182,7 @@ fn shares_memory(connection: &RustConnection) -> bool {
 
 /// A 4 KiB empty file to attach: a segment of no length cannot be mapped.
 fn memfd() -> Option<OwnedFd> {
-    #[allow(unsafe_code)]
-    // SAFETY: the name is NUL-terminated, and `MFD_CLOEXEC` is a valid flag.
-    let fd = unsafe { libc::memfd_create(c"fui-shm-check".as_ptr(), libc::MFD_CLOEXEC) };
-    if fd < 0 {
-        return None;
-    }
-    #[allow(unsafe_code)]
-    // SAFETY: `memfd_create` returned a descriptor that this call now owns.
-    let file = unsafe { std::fs::File::from_raw_fd(fd) };
+    let file = super::memfd::create(c"fui-shm-check", libc::MFD_CLOEXEC)?;
     file.set_len(4096).ok()?;
     Some(file.into())
 }
