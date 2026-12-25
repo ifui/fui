@@ -182,11 +182,23 @@ impl Context {
         } else {
             0.0
         };
-        self.fade_seconds(id, slot, on, seconds)
+        let easing = if effect == MotionEffect::Popup {
+            Easing::EaseInOut
+        } else {
+            Easing::EaseOut
+        };
+        self.fade_seconds(id, slot, on, seconds, easing)
     }
 
     /// Eases toward 1 while `on` and back to 0 over `seconds` across the whole range.
-    pub(super) fn fade_seconds(&mut self, id: Id, slot: u8, on: bool, seconds: f32) -> f32 {
+    pub(super) fn fade_seconds(
+        &mut self,
+        id: Id,
+        slot: u8,
+        on: bool,
+        seconds: f32,
+        easing: Easing,
+    ) -> f32 {
         if !self.motion.transitions.contains_key(&(id, slot)) {
             if !on {
                 return 0.0;
@@ -194,13 +206,7 @@ impl Context {
             // From 0, where it was at rest.
             self.motion.transitions.insert((id, slot), (Transition::at(0.0), self.frames));
         }
-        let shown = self.animate_seconds(
-            id,
-            slot,
-            if on { 1.0 } else { 0.0 },
-            seconds,
-            Easing::EaseOut,
-        );
+        let shown = self.animate_seconds(id, slot, if on { 1.0 } else { 0.0 }, seconds, easing);
         if shown <= 0.0 {
             self.motion.transitions.remove(&(id, slot));
         }

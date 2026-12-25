@@ -52,7 +52,7 @@ cargo build --release -p fui-probe
 ```
 
 - 核心测试命令为 `cargo test -p fui --all-features --offline`；完整测试与无窗口测试命令、Windows 临时目录处理及快照更新约定见[构建](docs/building.md)与[测试](docs/testing.md)。
-- 外部应用接入方式与最小计数器示例见[使用指南](docs/guide.md)。示例只使用已核对的 `Hello` 等现有示例与 API，不提供未经核实的命令或发布包。
+- 外部应用接入方式与最小计数器示例见[快速上手](docs/quickstart.md)；主题、字体、窗口与后台任务见[使用指南](docs/guide.md)，组件写法见[组件与样式](docs/components.md)，交付前的发布构建与资源检查见[部署](docs/deployment.md)。
 - 探针是本地交互程序：没有网络客户端、遥测或配置写入。真机检查清单与隐私要求见[测试](docs/testing.md#真机探针-fui-probe)。
 
 ## 验证状态与兼容边界
@@ -65,7 +65,10 @@ cargo build --release -p fui-probe
 ## 文档索引
 
 - [文档总入口](docs/README.md)：按角色选择阅读路径。
-- [使用指南](docs/guide.md)：接入方式、最小示例、控件、样式与可选特性。
+- [快速上手](docs/quickstart.md)：添加 path 依赖、最小计数器、运行仓库示例与后续阅读。
+- [使用指南](docs/guide.md)：应用状态、主题与外观、字体、窗口选项、可选特性与背景任务。
+- [组件与样式](docs/components.md)：样式链、布局、按钮与选择、输入与表单、数据展示、浮层、自绘与无障碍。
+- [部署](docs/deployment.md)：release 构建、特性取舍、字体与素材、运行库、目标机验收和常见故障。
 - [架构](docs/architecture.md)：分层职责、依赖、一帧数据流、模块拆分现状与设计原则。
 - [构建](docs/building.md)：工具链、构建/检查命令、验证边界、CI 与产物定义。
 - [测试](docs/testing.md)：无窗口测试、快照约定、当前验证状态、真机探针清单。

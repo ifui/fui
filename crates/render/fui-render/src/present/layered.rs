@@ -2,8 +2,9 @@
 //!
 //! What a window draws with GDI has no alpha, so such a window is a layered one, which the
 //! system shows from a premultiplied bitmap handed to `UpdateLayeredWindow`. The bitmap covers
-//! the whole window, so the window has no decorations, and pixels that are fully transparent let
-//! the pointer through to what is behind.
+//! the whole window, including any invisible border that the system adds when a window is
+//! maximized, so the window has no decorations, and pixels that are fully transparent let the
+//! pointer through to what is behind.
 //!
 //! winit sets the extended styles of a window anew when it is shown or its level, decorations or
 //! the like change, which removes `WS_EX_LAYERED`: the style is set again before every
@@ -15,13 +16,13 @@ use std::ptr;
 
 use windows_sys::Win32::Foundation::{HWND, POINT, RECT, SIZE};
 use windows_sys::Win32::Graphics::Gdi::{
-    AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION,
+    AC_SRC_ALPHA, AC_SRC_OVER, BI_RGB, BITMAPINFO, BITMAPINFOHEADER, BLENDFUNCTION, ClientToScreen,
     CreateCompatibleDC, CreateDIBSection, DIB_RGB_COLORS, DeleteDC, DeleteObject, GdiFlush,
     HBITMAP, HDC, HGDIOBJ, SelectObject,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GWL_EXSTYLE, GetWindowLongW, GetWindowRect, SetWindowLongW, ULW_ALPHA, UpdateLayeredWindow,
-    WS_EX_LAYERED,
+    GWL_EXSTYLE, GetClientRect, GetWindowLongW, GetWindowRect, SetWindowLongW, ULW_ALPHA,
+    UpdateLayeredWindow, WS_EX_LAYERED,
 };
 
 use crate::draw::canvas::Canvas;
@@ -112,6 +113,16 @@ pub(crate) struct Layered {
     drawn: bool,
 }
 
+/// Where the client area lies inside the window, in physical pixels.
+struct Placement {
+    /// The whole window, which the layered bitmap covers.
+    width: u32,
+    height: u32,
+    /// The client area's offset inside the bitmap.
+    x: u32,
+    y: u32,
+}
+
 impl Layered {
     /// Makes `window`, which must stay alive as long as the value, a layered window. It shows
     /// nothing until the first frame.
@@ -167,6 +178,58 @@ impl Layered {
         }
     }
 
+    /// The window's outer size and the client's offset in it. `None` while the window's client
+    /// size differs from the last resize, as a frame for the old size must not be shown.
+    fn placement(&self) -> Option<Placement> {
+        let mut window = RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        };
+        let mut client = RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        };
+        let mut origin = POINT { x: 0, y: 0 };
+        // SAFETY: the window is alive, as `new` requires, and the structures live through the
+        // calls.
+        unsafe {
+            ClientToScreen(self.window, &mut origin);
+            if GetClientRect(self.window, &mut client) == 0
+                || GetWindowRect(self.window, &mut window) == 0
+            {
+                return None;
+            }
+        }
+        let client_width = client.right - client.left;
+        let client_height = client.bottom - client.top;
+        if client_width != self.width as i32 || client_height != self.height as i32 {
+            return None;
+        }
+        let width = window.right - window.left;
+        let height = window.bottom - window.top;
+        let x = origin.x - window.left;
+        let y = origin.y - window.top;
+        // A non-maximized window has the bitmap and client at the same size. A maximized one has
+        // an invisible border on each edge: without covering it, the bitmap would be smaller
+        // than the window and the system would reject every frame.
+        if width < client_width || height < client_height || x < 0 || y < 0
+            || x + client_width > width
+            || y + client_height > height
+        {
+            return None;
+        }
+        Some(Placement {
+            width: width as u32,
+            height: height as u32,
+            x: x as u32,
+            y: y as u32,
+        })
+    }
+
     /// Draws into the bitmap (stride equals width) and shows it. The bitmap keeps the last frame,
     /// so it is one frame old to `paint`, unless it was made anew here. What `paint` returns is
     /// unused: the whole window is presented.
@@ -176,21 +239,39 @@ impl Layered {
         &mut self,
         paint: impl FnOnce(Canvas<'_>, Option<u32>) -> Option<Region>,
     ) -> bool {
-        let size = (self.width, self.height);
+        let Some(placement) = self.placement() else {
+            return true;
+        };
+        let size = (placement.width, placement.height);
         let fresh = self.bitmap.as_ref().is_none_or(|bitmap| (bitmap.width, bitmap.height) != size);
         if fresh {
-            self.bitmap = Bitmap::new(self.width, self.height);
+            self.bitmap = Bitmap::new(size.0, size.1);
         }
         let Some(bitmap) = &self.bitmap else {
             return true;
         };
-        let (width, height) = (self.width as usize, self.height as usize);
+        let (width, height) = (placement.width as usize, placement.height as usize);
         // SAFETY: the bitmap owns `width * height` pixels at `pixels`, aligned as a DIB section's
         // are, and GDI is not drawing into it: `present` flushes after its only use. `paint`
         // accepts any lifetime, so it cannot keep the slice.
         let pixels = unsafe { std::slice::from_raw_parts_mut(bitmap.pixels, width * height) };
+        let (inner_width, inner_height) = (self.width as usize, self.height as usize);
+        let (x, y) = (placement.x as usize, placement.y as usize);
+        let start = y * width + x;
+        let end = start + (inner_height.saturating_sub(1)) * width + inner_width;
         let age = (!fresh && self.drawn).then_some(1);
-        let _ = paint(Canvas::new(pixels, width, height, width), age);
+        let client = &mut pixels[start..end];
+        let _ = paint(Canvas::new(client, inner_width, inner_height, width), age);
+        // The invisible border must be fully transparent. The client itself keeps the previous
+        // frame, as `age` above tells `paint`.
+        for (row, line) in pixels.chunks_exact_mut(width).enumerate() {
+            let (a, b) = match row {
+                r if r < y || r >= y + inner_height => (0, width),
+                _ => (x, x + inner_width),
+            };
+            line[..a].fill(0);
+            line[b..].fill(0);
+        }
         self.drawn = true;
         self.present();
         true
@@ -300,6 +381,59 @@ mod tests {
         layered.resize(32, 32);
         layered.frame(|_, _| None);
         assert!(!layered.present());
+        // SAFETY: the window was created above and is not used again.
+        unsafe { DestroyWindow(window) };
+    }
+
+    #[test]
+    fn a_layered_window_covers_an_invisible_border_around_its_client() {
+        use windows_sys::Win32::UI::WindowsAndMessaging::WS_OVERLAPPEDWINDOW;
+
+        // A window with a frame has an outer size larger than its client, like a maximized
+        // borderless window has an invisible border.
+        // SAFETY: a top-level window of a system class, destroyed below.
+        let window = unsafe {
+            CreateWindowExW(
+                0,
+                w!("STATIC"),
+                ptr::null(),
+                WS_OVERLAPPEDWINDOW,
+                0,
+                0,
+                96,
+                64,
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null(),
+            )
+        };
+        assert!(!window.is_null());
+        let mut client = RECT {
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+        };
+        // SAFETY: the window was created above and the rectangle lives through the call.
+        assert_ne!(unsafe { GetClientRect(window, &mut client) }, 0);
+        let (width, height) = (client.right, client.bottom);
+        let mut layered = Layered::new(window, width as u32, height as u32);
+        let placement = layered.placement().expect("the client is inside the window");
+        assert!(placement.width > width as u32 && placement.height > height as u32);
+        layered.frame(|canvas, _| {
+            canvas.px.fill(0x8080_0000);
+            None
+        });
+        assert!(layered.present(), "the bitmap covers the whole window");
+        let bitmap = layered.bitmap.as_ref().expect("the frame made a bitmap");
+        let outer = (placement.width as usize, placement.height as usize);
+        let client_start = placement.y as usize * outer.0 + placement.x as usize;
+        // SAFETY: the bitmap owns `outer.0 * outer.1` pixels, and the client is inside it.
+        unsafe {
+            assert_eq!(*bitmap.pixels, 0, "the border stays transparent");
+            assert_eq!(*bitmap.pixels.add(client_start), 0x8080_0000);
+        }
         // SAFETY: the window was created above and is not used again.
         unsafe { DestroyWindow(window) };
     }

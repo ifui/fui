@@ -194,7 +194,7 @@ impl Widget for Button {
             .w(self.width)
             .h(height)
             .px(px)
-            .rounded(t.radius)
+            .rounded(t.radius_sm)
             .bg(background)
             .center();
         if let Some(border) = border {

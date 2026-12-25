@@ -196,7 +196,7 @@ impl<'a> Ui<'a> {
         let (window, _) = self.renderer.logical_size();
         let width = width.min(window - 2.0 * DIALOG_MARGIN).max(0.0);
         let style = self.panel_style(t.spacing * 2.5).w(width).gap(t.spacing * 2.0);
-        let style = style.shadow(40, 16, self.modal_shadow());
+        let style = style.shadow(28, 12, self.modal_shadow());
         let style = style.opacity(shown).offset(0, (1.0 - shown) * DIALOG_RISE);
         (Place::Center, style, Some(DIALOG_MARGIN))
     }
@@ -204,7 +204,7 @@ impl<'a> Ui<'a> {
     /// Over the scrim a panel needs a deeper shadow than a popover to stand off it.
     pub(super) fn modal_shadow(&self) -> fui_render::Color {
         let shadow = self.ctx.theme.shadow;
-        shadow.alpha((shadow.a * 2.5).min(1.0))
+        shadow.alpha((shadow.a * 2.0).min(1.0))
     }
 
     /// Places a scrim and a modal panel at `place`: the title with the description close under
