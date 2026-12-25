@@ -216,7 +216,10 @@ impl Layered {
         // A non-maximized window has the bitmap and client at the same size. A maximized one has
         // an invisible border on each edge: without covering it, the bitmap would be smaller
         // than the window and the system would reject every frame.
-        if width < client_width || height < client_height || x < 0 || y < 0
+        if width < client_width
+            || height < client_height
+            || x < 0
+            || y < 0
             || x + client_width > width
             || y + client_height > height
         {
