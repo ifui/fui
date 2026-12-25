@@ -1,0 +1,25 @@
+[package]
+name = "fui-test"
+description = "FUI 无窗口测试：按角色与可访问名称查找控件、驱动界面并比较绘制结果。"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+# The fonts in `fonts/` are under the SIL Open Font License.
+license = "Apache-2.0 AND OFL-1.1"
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+readme = "README.md"
+keywords = ["fui", "gui", "testing", "snapshot"]
+categories = ["gui", "development-tools::testing"]
+# The tests and their reference images stay in the repository.
+exclude = ["tests/"]
+
+[dependencies]
+fui.workspace = true
+# Reads and writes the PNG files of reference images.
+fui-render.workspace = true
+
+[lints]
+workspace = true

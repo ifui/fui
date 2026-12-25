@@ -4,6 +4,14 @@
 # Local development notes.
 /docs/dev/
 
+# Internal agent guidance, notes and upstream archives; never commit or publish.
+agents/
+
 # What a failed snapshot comparison leaves beside its reference.
 *.new.png
 *.diff.png
+
+# Local editor files.
+.idea/
+.vscode/
+*.iml

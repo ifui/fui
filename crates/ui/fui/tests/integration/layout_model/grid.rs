@@ -1,0 +1,125 @@
+//! 文本优先级、网格跨列与权重、偏移角标。
+
+use super::*;
+
+#[derive(Default)]
+struct More {
+    name: Rect,
+    path: Rect,
+    wide: Rect,
+    last: Rect,
+    avatar: Rect,
+    badge: Rect,
+}
+
+impl App for More {
+    fn ui(&mut self, ui: &mut Ui<'_>) {
+        ui.column().w(300).gap(8).children(|ui| {
+            ui.row().w(200).gap(8).children(|ui| {
+                let name = ui.text("report-final-version.pdf").truncate();
+                self.name = name.layout_priority(1.0).selectable().response().rect();
+                let path = ui.text("/Users/ada/Documents/work/2026/reports");
+                self.path = path.truncate().selectable().response().rect();
+            });
+            ui.grid_cols(3).gap(10).children(|ui| {
+                self.wide = ui.button("Wide").col_span(2).response().rect();
+                ui.button("One");
+                self.last = ui.button("Whole row").col_span(3).response().rect();
+            });
+            ui.stack().children(|ui| {
+                self.avatar = (ui.row().size(40, 40)).children_with_response(|_| {}).1.rect();
+                let badge = ui.badge(3).self_start().justify_self_end();
+                self.badge = badge.offset(6, -6).response().rect();
+            });
+        });
+    }
+}
+
+#[test]
+fn the_higher_priority_text_keeps_its_width() {
+    let mut harness = window(More::default());
+    harness.frame();
+    let (name, path) = (harness.app.name, harness.app.path);
+    assert!(name.w > path.w, "{name:?} {path:?}");
+    assert!(
+        (name.w + 8.0 + path.w - 200.0).abs() < 1.0,
+        "the two parts exactly fill the row"
+    );
+}
+
+#[test]
+fn widgets_span_columns_of_a_grid() {
+    let mut harness = window(More::default());
+    harness.frame();
+    // About 93.3 per column.
+    let column = (300.0 - 20.0) / 3.0;
+    assert!(
+        (harness.app.wide.w - (2.0 * column + 10.0)).abs() < 0.01,
+        "{:?}",
+        harness.app.wide
+    );
+    assert_eq!(harness.app.last.w, 300.0);
+    assert!(harness.app.last.y > harness.app.wide.y);
+}
+
+#[test]
+fn grid_col_and_row_weights_size_widgets() {
+    #[derive(Default)]
+    struct Weighted {
+        fixed: [Rect; 5],
+        fit: [Rect; 4],
+    }
+    impl App for Weighted {
+        fn ui(&mut self, ui: &mut Ui<'_>) {
+            ui.column().children(|ui| {
+                // Definite height: 0.0 falls back to 1.0 -> columns [100, 200, 100], rows [100, 200].
+                ui.grid_cols(3)
+                    .w(420)
+                    .h(310)
+                    .gap(10)
+                    .col_weights(&[1.0, 2.0, 0.0])
+                    .row_weights(&[1.0, 2.0])
+                    .children(|ui| {
+                        self.fixed[0] = ui.column().children_with_response(|_| {}).1.rect();
+                        self.fixed[1] = ui.column().h(30).children_with_response(|_| {}).1.rect();
+                        self.fixed[2] = ui.column().children_with_response(|_| {}).1.rect();
+                        self.fixed[3] = ui.column().children_with_response(|_| {}).1.rect();
+                        self.fixed[4] =
+                            ui.column().col_span(2).children_with_response(|_| {}).1.rect();
+                    });
+                // Content-sized height ignores row_weights; NaN and omitted weights default to 1.0.
+                ui.grid_cols(3)
+                    .w(420)
+                    .gap(10)
+                    .col_weights(&[f32::NAN, 2.0])
+                    .row_weights(&[1.0, 5.0])
+                    .children(|ui| {
+                        self.fit[0] = ui.column().h(20).children_with_response(|_| {}).1.rect();
+                        self.fit[1] = ui.column().h(20).children_with_response(|_| {}).1.rect();
+                        self.fit[2] = ui.column().h(20).children_with_response(|_| {}).1.rect();
+                        self.fit[3] = ui.column().h(25).children_with_response(|_| {}).1.rect();
+                    });
+            });
+        }
+    }
+    let mut harness = window(Weighted::default());
+    harness.frame();
+    let f = harness.app.fixed;
+    assert_eq!((f[0].w, f[1].w, f[2].w), (100.0, 200.0, 100.0));
+    assert_eq!(
+        (f[0].h, f[1].h, f[3].y, f[4].w, f[4].h),
+        (100.0, 30.0, 110.0, 310.0, 200.0)
+    );
+    let fit = harness.app.fit;
+    assert_eq!((fit[0].w, fit[1].w, fit[2].w), (100.0, 200.0, 100.0));
+    assert_eq!((fit[0].h, fit[3].h), (20.0, 25.0));
+}
+
+#[test]
+fn an_offset_pushes_a_badge_out_of_the_corner() {
+    let mut harness = window(More::default());
+    harness.frame();
+    let (avatar, badge) = (harness.app.avatar, harness.app.badge);
+    assert_eq!(badge.right(), avatar.right() + 6.0);
+    assert_eq!(badge.y, avatar.y - 6.0);
+}

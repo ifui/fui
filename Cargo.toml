@@ -1,7 +1,15 @@
 [workspace]
 resolver = "3"
-# The framework crates and the first real-world probe application.
-members = ["crates/*"]
+# 工作区按职责分层；显式列出成员，避免临时目录被意外纳入构建。
+members = [
+    "crates/render/fui-render",
+    "crates/ui/fui",
+    "crates/ui/fui-icons",
+    "crates/desktop/fui-desktop",
+    "crates/desktop/fui-notify",
+    "crates/testing/fui-test",
+    "crates/apps/fui-probe",
+]
 
 [workspace.package]
 version = "0.1.0"
@@ -14,9 +22,9 @@ homepage = "https://github.com/ifui/fui"
 authors = ["FUI contributors"]
 
 [workspace.dependencies]
-fui = { path = "crates/fui", version = "0.1.0" }
-fui-render = { path = "crates/fui-render", version = "0.1.0" }
-fui-icons = { path = "crates/fui-icons", version = "0.1.0", default-features = false }
+fui = { path = "crates/ui/fui", version = "0.1.0" }
+fui-render = { path = "crates/render/fui-render", version = "0.1.0" }
+fui-icons = { path = "crates/ui/fui-icons", version = "0.1.0", default-features = false }
 winit = { version = "0.30.13", features = ["android-native-activity"] }
 # Text shaping.
 harfrust = "0.16.2"
@@ -54,7 +62,7 @@ fluent-bundle = "0.16"
 fluent-syntax = "0.12"
 fluent-langneg = "0.13"
 unic-langid = "0.9"
-# X11 is presented over x11rb directly (see crates/fui-render/src/present/x11.rs), so softbuffer
+# X11 is presented over x11rb directly (see crates/render/fui-render/src/present/x11.rs), so softbuffer
 # is only needed for Wayland fallback here.
 softbuffer = { version = "0.4", default-features = false, features = ["wayland", "wayland-dlopen"] }
 ndk = { version = "0.9", default-features = false }

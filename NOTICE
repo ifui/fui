@@ -23,7 +23,7 @@ Copyright 2026 Chenyme (https://github.com/chenyme) and DEEIX AI (https://deeix.
 This product is licensed under the Apache License, Version 2.0.
 See the LICENSE file for the full license text.
 
-The rendering layer (crates/fui-render, derived from crates/cpui-render in
+The rendering layer (crates/render/fui-render, derived from crates/cpui-render in
 upstream) is derived from Winc (https://github.com/DEEIX-AI/Winc), Copyright
 2026 Chenyme and DEEIX AI, licensed under the Apache License, Version 2.0.
 

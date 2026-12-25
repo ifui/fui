@@ -1,0 +1,22 @@
+[package]
+name = "fui-icons"
+description = "FUI 图标集：24×24 网格的线条图标，纯几何数据，无第三方依赖。"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+readme = "README.md"
+keywords = ["fui", "icons", "svg", "no-std"]
+categories = ["gui", "graphics", "no-std"]
+
+[features]
+default = ["std"]
+# SVG output, which needs floating-point trigonometry from `std`.
+std = []
+
+[lints]
+workspace = true
