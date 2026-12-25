@@ -3,7 +3,7 @@
 /// D-Bus values being written, little endian, aligned from the start of what is written: a
 /// message body, which starts aligned in its message.
 #[derive(Default)]
-pub(super) struct Writer(Vec<u8>);
+pub(crate) struct Writer(Vec<u8>);
 
 impl Writer {
     /// Pads to a multiple of `to`.
@@ -13,37 +13,37 @@ impl Writer {
         }
     }
 
-    pub(super) fn u32(&mut self, value: u32) {
+    pub(crate) fn u32(&mut self, value: u32) {
         self.align(4);
         self.0.extend(value.to_le_bytes());
     }
 
-    pub(super) fn bool(&mut self, value: bool) {
+    pub(crate) fn bool(&mut self, value: bool) {
         self.u32(u32::from(value));
     }
 
     /// String or object path: length, bytes, NUL.
-    pub(super) fn string(&mut self, text: &str) {
+    pub(crate) fn string(&mut self, text: &str) {
         self.u32(text.len() as u32);
         self.0.extend(text.as_bytes());
         self.0.push(0);
     }
 
     /// Signature: one-byte length, bytes, NUL.
-    pub(super) fn signature(&mut self, signature: &str) {
+    pub(crate) fn signature(&mut self, signature: &str) {
         self.0.push(signature.len() as u8);
         self.0.extend(signature.as_bytes());
         self.0.push(0);
     }
 
     /// An array of bytes, `ay`.
-    pub(super) fn bytes(&mut self, bytes: &[u8]) {
+    pub(crate) fn bytes(&mut self, bytes: &[u8]) {
         self.u32(bytes.len() as u32);
         self.0.extend(bytes);
     }
 
     /// An array whose elements, aligned to `alignment`, `elements` writes.
-    pub(super) fn array(&mut self, alignment: usize, elements: impl FnOnce(&mut Writer)) {
+    pub(crate) fn array(&mut self, alignment: usize, elements: impl FnOnce(&mut Writer)) {
         self.u32(0);
         let at = self.0.len();
         self.align(alignment);
@@ -54,14 +54,14 @@ impl Writer {
     }
 
     /// A struct or dictionary entry, which `fields` writes.
-    pub(super) fn structure(&mut self, fields: impl FnOnce(&mut Writer)) {
+    pub(crate) fn structure(&mut self, fields: impl FnOnce(&mut Writer)) {
         self.align(8);
         fields(self);
     }
 
     /// An entry of a dictionary of strings to variants, `{sv}`, whose value of type `signature`
     /// `value` writes.
-    pub(super) fn entry(&mut self, key: &str, signature: &str, value: impl FnOnce(&mut Writer)) {
+    pub(crate) fn entry(&mut self, key: &str, signature: &str, value: impl FnOnce(&mut Writer)) {
         self.structure(|w| {
             w.string(key);
             w.signature(signature);
@@ -84,7 +84,7 @@ impl Writer {
 
 /// A method call `member` of `interface` on the object `path` of `destination`, with the body
 /// `body` of type `signature`.
-pub(super) fn call(
+pub(crate) fn call(
     serial: u32,
     destination: &str,
     path: &str,
@@ -116,7 +116,7 @@ pub(super) fn call(
 }
 
 /// A body of strings.
-pub(super) fn strings(strings: &[&str]) -> Writer {
+pub(crate) fn strings(strings: &[&str]) -> Writer {
     let mut body = Writer::default();
     for string in strings {
         body.string(string);

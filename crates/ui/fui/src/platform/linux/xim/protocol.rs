@@ -8,7 +8,7 @@ use x11rb::protocol::xproto::{
     Atom, AtomEnum, CLIENT_MESSAGE_EVENT, ClientMessageEvent, ConnectionExt as _, Window,
 };
 use zed_xim::x11rb::HasConnection;
-use zed_xim::{Client, ClientHandler, CommitData, PreeditDrawStatus, Request};
+use zed_xim::{ClientHandler, CommitData, PreeditDrawStatus, Request};
 
 use super::client::Xim;
 use super::compound::decode_compound_text;

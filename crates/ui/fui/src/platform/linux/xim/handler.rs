@@ -8,11 +8,11 @@ use zed_xim::{
     ForwardEventFlag, InputStyle, PreeditDrawStatus,
 };
 
-use super::{XimClient, spot_attributes};
+use super::{XimClient, locale, spot_attributes};
 use crate::platform::TextEvent;
 
 #[derive(Default)]
-struct Preedit {
+pub(super) struct Preedit {
     text: Vec<char>,
     caret: usize,
 }

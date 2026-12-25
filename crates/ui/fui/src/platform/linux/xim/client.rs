@@ -14,7 +14,9 @@ use zed_xim::ForwardEventFlag;
 use zed_xim::x11rb::{HasConnection, X11rbClient};
 
 use super::handler::Handler;
-use super::{IC_TIMEOUT, KEY_TIMEOUT, OPEN_TIMEOUT, RAW_KEY_TIMEOUT, XimClient, spot_attributes};
+use super::{
+    IC_TIMEOUT, KEY_TIMEOUT, OPEN_TIMEOUT, RAW_KEY_TIMEOUT, XimClient, server_name, spot_attributes,
+};
 use crate::platform::TextEvent;
 
 /// A connected XIM server and the windows it serves.

@@ -15,7 +15,9 @@ pub(crate) mod xsettings;
 pub(crate) use clipboard::{image, set_image, set_text, text};
 pub(crate) use file_dialog::show as show_file_dialog;
 pub(crate) use wayland::Exported;
-pub(crate) use x11::{WorkAreas, composited, hint_position, set_parent, watch_screens, work_areas};
+#[cfg(test)]
+pub(crate) use x11::WorkAreas;
+pub(crate) use x11::{composited, hint_position, set_parent, watch_screens, work_areas};
 
 use crate::platform::TextEvent;
 

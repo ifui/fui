@@ -1,9 +1,10 @@
 //! X11 桌面集成：窗口句柄解析、初始位置提示与父窗口关系、工作区查询、屏幕变化监听及合成管理器检测。
 
 use super::is_wayland;
+use super::wayland;
 
 use x11rb::NONE;
-use x11rb::connection::{Connection, RequestConnection as _};
+use x11rb::connection::Connection;
 use x11rb::protocol::Event;
 use x11rb::protocol::xproto::{
     AtomEnum, ChangeWindowAttributesAux, ConnectionExt as _, EventMask, PropMode, Window,
@@ -25,7 +26,7 @@ pub(crate) fn set_parent(window: &winit::window::Window, parent: &winit::window:
 }
 
 /// The X11 window of `window`, if it is one.
-fn x11_id(window: &winit::window::Window) -> Option<Window> {
+pub(super) fn x11_id(window: &winit::window::Window) -> Option<Window> {
     use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
     match window.window_handle().ok()?.as_raw() {
         RawWindowHandle::Xlib(handle) => u32::try_from(handle.window).ok(),

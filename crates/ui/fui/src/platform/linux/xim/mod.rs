@@ -70,7 +70,7 @@ pub(crate) fn sync(
     area: Option<Rect>,
     switched: bool,
 ) -> bool {
-    let Some(id) = super::x11_id(window) else {
+    let Some(id) = super::x11::x11_id(window) else {
         return false;
     };
     let scale = window.scale_factor();
@@ -109,7 +109,7 @@ pub(crate) fn sync(
 
 /// Tells the input method that the window gained or lost the keyboard focus.
 pub(crate) fn focus(window: &WinitWindow, focused: bool) {
-    let Some(id) = super::x11_id(window) else {
+    let Some(id) = super::x11::x11_id(window) else {
         return;
     };
     let mut state = lock();
@@ -125,7 +125,7 @@ pub(crate) fn focus(window: &WinitWindow, focused: bool) {
 /// Forwards a key event of an X11 window to the input method; returns whether it consumed the
 /// key, in which case the application must not handle it.
 pub(crate) fn key(window: &WinitWindow, pressed: bool) -> bool {
-    let Some(id) = super::x11_id(window) else {
+    let Some(id) = super::x11::x11_id(window) else {
         return false;
     };
     let mut state = lock();
@@ -144,7 +144,7 @@ pub(crate) fn key(window: &WinitWindow, pressed: bool) -> bool {
 
 /// Removes the input context of a closed window.
 pub(crate) fn close(window: &WinitWindow) {
-    let Some(id) = super::x11_id(window) else {
+    let Some(id) = super::x11::x11_id(window) else {
         return;
     };
     let mut state = lock();
@@ -181,7 +181,7 @@ pub(crate) fn poll() -> bool {
 
 /// Takes the text the input method produced for `window`.
 pub(crate) fn take_text(window: Option<&WinitWindow>) -> Vec<TextEvent> {
-    let Some(id) = window.and_then(super::x11_id) else {
+    let Some(id) = window.and_then(super::x11::x11_id) else {
         return Vec::new();
     };
     let mut state = lock();

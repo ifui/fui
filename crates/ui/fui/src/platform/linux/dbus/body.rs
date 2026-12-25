@@ -1,27 +1,27 @@
 //! D-Bus 值解码：按签名读取数值、字符串、数组与字典条目，跳过未知字段，并解析嵌套变体与签名长度/对齐。
 
-pub(super) struct Body<'a> {
+pub(crate) struct Body<'a> {
     bytes: &'a [u8],
-    at: usize,
+    pub(super) at: usize,
     big: bool,
 }
 
 impl<'a> Body<'a> {
-    pub(super) fn new(bytes: &'a [u8], big: bool) -> Body<'a> {
+    pub(crate) fn new(bytes: &'a [u8], big: bool) -> Body<'a> {
         Body { bytes, at: 0, big }
     }
 
-    fn align(&mut self, to: usize) {
+    pub(super) fn align(&mut self, to: usize) {
         self.at = self.at.next_multiple_of(to);
     }
 
-    fn byte(&mut self) -> Option<u8> {
+    pub(super) fn byte(&mut self) -> Option<u8> {
         let byte = *self.bytes.get(self.at)?;
         self.at += 1;
         Some(byte)
     }
 
-    pub(super) fn u32(&mut self) -> Option<u32> {
+    pub(crate) fn u32(&mut self) -> Option<u32> {
         self.align(4);
         let bytes: [u8; 4] = self.bytes.get(self.at..self.at + 4)?.try_into().ok()?;
         self.at += 4;
@@ -49,18 +49,18 @@ impl<'a> Body<'a> {
         }))
     }
 
-    pub(super) fn string(&mut self) -> Option<&'a str> {
+    pub(crate) fn string(&mut self) -> Option<&'a str> {
         let length = self.u32()? as usize;
         self.text(length)
     }
 
-    pub(super) fn signature(&mut self) -> Option<&'a str> {
+    pub(crate) fn signature(&mut self) -> Option<&'a str> {
         let length = usize::from(self.byte()?);
         self.text(length)
     }
 
     /// Starts an array of elements aligned to `alignment`; returns where it ends.
-    pub(super) fn array(&mut self, alignment: usize) -> Option<usize> {
+    pub(crate) fn array(&mut self, alignment: usize) -> Option<usize> {
         let length = self.u32()? as usize;
         self.align(alignment);
         let end = self.at.checked_add(length).filter(|&end| end <= self.bytes.len())?;
@@ -68,13 +68,13 @@ impl<'a> Body<'a> {
     }
 
     /// Whether reading has reached `end`, as from [`Self::array`].
-    pub(super) fn before(&self, end: usize) -> bool {
+    pub(crate) fn before(&self, end: usize) -> bool {
         self.at < end
     }
 
     /// Reads a dictionary of strings to variants, `a{sv}`, passing each key and the variant's
     /// signature to `each`, which reads the value or skips it.
-    pub(super) fn entries(
+    pub(crate) fn entries(
         &mut self,
         mut each: impl FnMut(&mut Self, &'a str, &'a str) -> Option<()>,
     ) -> Option<()> {
@@ -89,7 +89,7 @@ impl<'a> Body<'a> {
     }
 
     /// Skips values of the complete types in `signature`.
-    pub(super) fn skip(&mut self, signature: &str) -> Option<()> {
+    pub(crate) fn skip(&mut self, signature: &str) -> Option<()> {
         self.skip_types(signature.as_bytes(), 0)
     }
 
@@ -128,7 +128,7 @@ impl<'a> Body<'a> {
 
     /// A u32, a double or a string in a variant. Variants nest (the portal's `Read` has two);
     /// stops at depth 4.
-    pub(super) fn variant(&mut self, depth: u8) -> Option<Value<'a>> {
+    pub(crate) fn variant(&mut self, depth: u8) -> Option<Value<'a>> {
         match self.signature()? {
             "u" => self.u32().map(Value::Number),
             "d" => self.f64().map(Value::Real),
@@ -141,28 +141,28 @@ impl<'a> Body<'a> {
 
 /// A setting's value.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) enum Value<'a> {
+pub(crate) enum Value<'a> {
     Number(u32),
     Real(f64),
     Text(&'a str),
 }
 
 impl<'a> Value<'a> {
-    pub(super) fn number(self) -> Option<u32> {
+    pub(crate) fn number(self) -> Option<u32> {
         match self {
             Value::Number(number) => Some(number),
             _ => None,
         }
     }
 
-    pub(super) fn real(self) -> Option<f64> {
+    pub(crate) fn real(self) -> Option<f64> {
         match self {
             Value::Real(real) => Some(real),
             _ => None,
         }
     }
 
-    pub(super) fn text(self) -> Option<&'a str> {
+    pub(crate) fn text(self) -> Option<&'a str> {
         match self {
             Value::Text(text) => Some(text),
             _ => None,
